@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { ChevronRight, UserCheck, UserX, Clock } from "lucide-react";
+import { ChevronRight, UserCheck, UserX, Clock, Search } from "lucide-react";
 import type { Profile } from "@/types/database";
 
 const statusConfig: Record<
@@ -22,6 +22,7 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("pending");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     loadUsers();
@@ -49,6 +50,18 @@ export default function AdminUsersPage() {
         Verifikasi User
       </h1>
 
+      {/* Search */}
+      <div className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2">
+        <Search size={16} className="text-muted" />
+        <input
+          type="text"
+          placeholder="Cari nama atau NIM..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="flex-1 text-sm placeholder:text-muted/60 focus:outline-none"
+        />
+      </div>
+
       {/* Filter */}
       <div className="mb-4 flex gap-2 overflow-x-auto">
         {[
@@ -71,17 +84,28 @@ export default function AdminUsersPage() {
         ))}
       </div>
 
-      {loading ? (
-        <div className="flex h-40 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
-      ) : users.length === 0 ? (
-        <div className="rounded-xl border border-border bg-white py-16 text-center">
-          <p className="text-sm text-muted">Tidak ada user</p>
-        </div>
-      ) : (
+      {(() => {
+        const displayed = users.filter((u) =>
+          !search ||
+          u.full_name.toLowerCase().includes(search.toLowerCase()) ||
+          (u.nim && u.nim.toLowerCase().includes(search.toLowerCase()))
+        );
+
+        if (loading) return (
+          <div className="flex h-40 items-center justify-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          </div>
+        );
+
+        if (displayed.length === 0) return (
+          <div className="rounded-xl border border-border bg-white py-16 text-center">
+            <p className="text-sm text-muted">Tidak ada user</p>
+          </div>
+        );
+
+        return (
         <div className="flex flex-col gap-2">
-          {users.map((user) => {
+          {displayed.map((user) => {
             const config = statusConfig[user.status] || statusConfig.pending;
             return (
               <Link
@@ -119,7 +143,8 @@ export default function AdminUsersPage() {
             );
           })}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

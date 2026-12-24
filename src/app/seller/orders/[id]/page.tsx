@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle, XCircle, Image as ImageIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import ConfirmDialog from "@/components/confirm-dialog";
 import type { Order, OrderItem } from "@/types/database";
 
 type OrderDetail = Order & {
@@ -29,6 +30,7 @@ export default function SellerOrderDetailPage() {
   const [updating, setUpdating] = useState(false);
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [showProof, setShowProof] = useState(false);
+  const [showRejectConfirm, setShowRejectConfirm] = useState(false);
 
   useEffect(() => {
     loadOrder();
@@ -241,7 +243,7 @@ export default function SellerOrderDetailPage() {
           {order.payment_status === "pending" && (
             <div className="mt-4 flex gap-3">
               <button
-                onClick={rejectPayment}
+                onClick={() => setShowRejectConfirm(true)}
                 disabled={updating}
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-danger py-2.5 text-xs font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
               >
@@ -276,6 +278,20 @@ export default function SellerOrderDetailPage() {
             </button>
           )}
       </div>
+
+      <ConfirmDialog
+        open={showRejectConfirm}
+        title="Tolak Pembayaran?"
+        message="Pesanan akan dibatalkan dan pembeli akan diberitahu. Lanjutkan?"
+        confirmLabel="Ya, Tolak"
+        variant="danger"
+        loading={updating}
+        onConfirm={async () => {
+          await rejectPayment();
+          setShowRejectConfirm(false);
+        }}
+        onCancel={() => setShowRejectConfirm(false)}
+      />
     </div>
   );
 }

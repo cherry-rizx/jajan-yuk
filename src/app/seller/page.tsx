@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ShoppingBag, Package, DollarSign, Clock } from "lucide-react";
+import { ShoppingBag, Package, DollarSign, Clock, Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import type { Order, Store } from "@/types/database";
@@ -187,6 +187,26 @@ export default function SellerDashboard() {
     <div>
       <h1 className="mb-1 text-xl font-bold text-secondary">Dashboard</h1>
       <p className="mb-6 text-sm text-muted">Selamat datang, {store.name}</p>
+
+      {/* Pending Orders Alert */}
+      {stats.pendingOrders > 0 && (
+        <Link
+          href="/seller/orders?filter=pending"
+          className="mb-4 flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 animate-pulse"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary">
+            <Bell size={18} className="text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-secondary">
+              {stats.pendingOrders} Pesanan Baru!
+            </p>
+            <p className="text-xs text-muted">
+              Ketuk untuk melihat dan konfirmasi pesanan
+            </p>
+          </div>
+        </Link>
+      )}
 
       {/* Stats */}
       <div className="mb-6 grid grid-cols-2 gap-3">

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Clock, CheckCircle, XCircle, Package, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import ConfirmDialog from "@/components/confirm-dialog";
 import type { Order, OrderItem, Store, Review } from "@/types/database";
 
 type OrderDetail = Order & {
@@ -40,6 +41,7 @@ export default function OrderDetailPage() {
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   useEffect(() => {
     loadOrder();
@@ -311,14 +313,27 @@ export default function OrderDetailPage() {
         {/* Cancel button for pending orders */}
         {order.status === "pending" && (
           <button
-            onClick={cancelOrder}
-            disabled={cancelling}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-danger py-3 text-sm font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
+            onClick={() => setShowCancelConfirm(true)}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-danger py-3 text-sm font-semibold text-danger hover:bg-red-50"
           >
             <XCircle size={16} />
-            {cancelling ? "Membatalkan..." : "Batalkan Pesanan"}
+            Batalkan Pesanan
           </button>
         )}
+
+        <ConfirmDialog
+          open={showCancelConfirm}
+          title="Batalkan Pesanan?"
+          message="Pesanan yang sudah dibatalkan tidak dapat dikembalikan. Lanjutkan pembatalan?"
+          confirmLabel="Ya, Batalkan"
+          variant="danger"
+          loading={cancelling}
+          onConfirm={async () => {
+            await cancelOrder();
+            setShowCancelConfirm(false);
+          }}
+          onCancel={() => setShowCancelConfirm(false)}
+        />
 
         {/* Review Section for completed orders */}
         {order.status === "completed" && (

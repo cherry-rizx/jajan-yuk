@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Order, Store, Profile } from "@/types/database";
 
@@ -19,9 +21,12 @@ const statusLabel: Record<string, { text: string; color: string }> = {
 };
 
 export default function AdminOrdersPage() {
+  const router = useRouter();
   const supabase = createClient();
   const [orders, setOrders] = useState<OrderAdmin[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   useEffect(() => {
     loadOrders();
@@ -46,11 +51,48 @@ export default function AdminOrdersPage() {
     );
   }
 
+  const filtered = orders.filter((o) => {
+    const matchStatus = statusFilter === "all" || o.status === statusFilter;
+    const matchSearch =
+      !search ||
+      o.order_number.toLowerCase().includes(search.toLowerCase()) ||
+      o.profiles.full_name.toLowerCase().includes(search.toLowerCase()) ||
+      o.stores.name.toLowerCase().includes(search.toLowerCase());
+    return matchStatus && matchSearch;
+  });
+
   return (
     <div>
-      <h1 className="mb-6 text-xl font-bold text-secondary">Semua Pesanan</h1>
+      <h1 className="mb-4 text-xl font-bold text-secondary">Semua Pesanan</h1>
 
-      {orders.length === 0 ? (
+      {/* Search & Filter */}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2">
+          <Search size={16} className="text-muted" />
+          <input
+            type="text"
+            placeholder="Cari order, pembeli, toko..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 text-sm placeholder:text-muted/60 focus:outline-none"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-lg border border-border bg-white px-3 py-2 text-sm text-secondary focus:outline-none"
+        >
+          <option value="all">Semua Status</option>
+          <option value="pending">Menunggu</option>
+          <option value="confirmed">Dikonfirmasi</option>
+          <option value="processing">Diproses</option>
+          <option value="ready">Siap</option>
+          <option value="completed">Selesai</option>
+          <option value="cancelled">Batal</option>
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
         <div className="rounded-xl border border-border bg-white py-16 text-center">
           <p className="text-sm text-muted">Belum ada pesanan</p>
         </div>
@@ -68,13 +110,14 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => {
+              {filtered.map((order) => {
                 const badge =
                   statusLabel[order.status] || statusLabel.pending;
                 return (
                   <tr
                     key={order.id}
-                    className="border-b border-border last:border-0"
+                    onClick={() => router.push(`/admin/orders/${order.id}`)}
+                    className="cursor-pointer border-b border-border last:border-0 hover:bg-gray-50"
                   >
                     <td className="px-4 py-3 text-xs font-medium text-secondary">
                       {order.order_number}

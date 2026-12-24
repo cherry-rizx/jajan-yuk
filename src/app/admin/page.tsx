@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Users, Store, ShoppingBag, CreditCard, AlertCircle } from "lucide-react";
+import { Users, Store, ShoppingBag, CreditCard, AlertCircle, DollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -11,8 +11,10 @@ interface Stats {
   totalStores: number;
   activeStores: number;
   totalOrders: number;
+  pendingOrders: number;
   pendingSubscriptions: number;
   subscriptionRevenue: number;
+  orderRevenue: number;
 }
 
 export default function AdminDashboard() {
@@ -23,8 +25,10 @@ export default function AdminDashboard() {
     totalStores: 0,
     activeStores: 0,
     totalOrders: 0,
+    pendingOrders: 0,
     pendingSubscriptions: 0,
     subscriptionRevenue: 0,
+    orderRevenue: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -33,7 +37,7 @@ export default function AdminDashboard() {
   }, []);
 
   async function loadStats() {
-    const [usersRes, pendingRes, storesRes, activeStoresRes, ordersRes, pendingSubsRes, revenueRes] =
+    const [usersRes, pendingRes, storesRes, activeStoresRes, ordersRes, pendingOrdersRes, pendingSubsRes, revenueRes, orderRevenueRes] =
       await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }),
         supabase
@@ -47,6 +51,10 @@ export default function AdminDashboard() {
           .eq("is_active", true),
         supabase.from("orders").select("id", { count: "exact", head: true }),
         supabase
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending"),
+        supabase
           .from("seller_subscriptions")
           .select("id", { count: "exact", head: true })
           .eq("status", "pending"),
@@ -54,6 +62,10 @@ export default function AdminDashboard() {
           .from("seller_subscriptions")
           .select("price")
           .eq("status", "active"),
+        supabase
+          .from("orders")
+          .select("total_amount")
+          .eq("payment_status", "confirmed"),
       ]);
 
     setStats({
@@ -62,9 +74,14 @@ export default function AdminDashboard() {
       totalStores: storesRes.count || 0,
       activeStores: activeStoresRes.count || 0,
       totalOrders: ordersRes.count || 0,
+      pendingOrders: pendingOrdersRes.count || 0,
       pendingSubscriptions: pendingSubsRes.count || 0,
       subscriptionRevenue: (revenueRes.data || []).reduce(
         (sum, s) => sum + s.price,
+        0
+      ),
+      orderRevenue: (orderRevenueRes.data || []).reduce(
+        (sum, o) => sum + o.total_amount,
         0
       ),
     });
@@ -97,6 +114,18 @@ export default function AdminDashboard() {
       value: stats.totalOrders,
       icon: ShoppingBag,
       color: "bg-orange-100 text-primary",
+    },
+    {
+      label: "Pesanan Pending",
+      value: stats.pendingOrders,
+      icon: AlertCircle,
+      color: "bg-yellow-100 text-yellow-600",
+    },
+    {
+      label: "Volume Transaksi",
+      value: `Rp${stats.orderRevenue.toLocaleString("id-ID")}`,
+      icon: DollarSign,
+      color: "bg-teal-100 text-teal-600",
     },
     {
       label: "Pendapatan Langganan",
@@ -148,7 +177,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Stats */}
-      <div className="mb-6 grid grid-cols-2 gap-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -199,6 +228,7 @@ const navItems = [
   { href: "/admin/orders", label: "Pesanan", icon: ShoppingBag },
   { href: "/admin/locations", label: "Lokasi", icon: MapPin },
   { href: "/admin/categories", label: "Kategori", icon: Tag },
+  { href: "/admin/notifications", label: "Broadcast", icon: Bell },
 ];
 
-import { MapPin, Tag } from "lucide-react";
+import { MapPin, Tag, Bell } from "lucide-react";
