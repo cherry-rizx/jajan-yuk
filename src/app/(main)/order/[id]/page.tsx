@@ -207,7 +207,7 @@ export default function OrderDetailPage() {
         </div>
 
         {/* Payment Status */}
-        <div className="rounded-xl border border-border p-4">
+        <div className="mb-4 rounded-xl border border-border p-4">
           <p className="mb-1 text-xs text-muted">Status Pembayaran</p>
           <span
             className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${
@@ -225,6 +225,32 @@ export default function OrderDetailPage() {
                 : "Menunggu Konfirmasi"}
           </span>
         </div>
+
+        {/* Order Date */}
+        <div className="rounded-xl border border-border p-4">
+          <p className="mb-1 text-xs text-muted">Tanggal Pesanan</p>
+          <p className="text-sm font-medium text-secondary">
+            {new Date(order.created_at).toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        </div>
+
+        {/* Review CTA for completed orders */}
+        {order.status === "completed" && (
+          <div className="mt-4 rounded-xl bg-primary-light p-4">
+            <p className="mb-2 text-sm font-semibold text-secondary">
+              Pesanan Selesai!
+            </p>
+            <p className="text-xs text-muted">
+              Terima kasih sudah berbelanja. Poin Jajan kamu telah ditambahkan.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

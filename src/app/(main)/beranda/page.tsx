@@ -1,11 +1,25 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MapPin, Search, ChevronRight } from "lucide-react";
+import {
+  MapPin,
+  Search,
+  ChevronRight,
+  ChevronDown,
+  X,
+  Star,
+  Gift,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import ProductCard from "@/components/product-card";
 import CategoryChip from "@/components/category-chip";
-import type { Product, Category, Store } from "@/types/database";
+import type {
+  Product,
+  Category,
+  Store,
+  Location,
+  Profile,
+} from "@/types/database";
 import Link from "next/link";
 
 type ProductWithStore = Product & { store: Pick<Store, "name"> };
@@ -19,12 +33,21 @@ const categoryIcons: Record<string, string> = {
 export default function BerandaPage() {
   const supabase = createClient();
 
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [products, setProducts] = useState<ProductWithStore[]>([]);
   const [featuredStores, setFeaturedStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [loyaltyPoints, setLoyaltyPoints] = useState(0);
+
+  // Location selection
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(
+    null
+  );
+  const [showLocationModal, setShowLocationModal] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -32,21 +55,43 @@ export default function BerandaPage() {
 
   useEffect(() => {
     loadProducts();
-  }, [activeCategory]);
+  }, [activeCategory, selectedLocation]);
 
   async function loadData() {
-    const [categoriesRes, storesRes] = await Promise.all([
-      supabase.from("categories").select("*").order("sort_order"),
-      supabase
-        .from("stores")
-        .select("*")
-        .eq("is_active", true)
-        .order("rating", { ascending: false })
-        .limit(5),
-    ]);
+    const [categoriesRes, storesRes, locationsRes, userRes] = await Promise.all(
+      [
+        supabase.from("categories").select("*").order("sort_order"),
+        supabase
+          .from("stores")
+          .select("*")
+          .eq("is_active", true)
+          .order("rating", { ascending: false })
+          .limit(5),
+        supabase.from("locations").select("*").order("name"),
+        supabase.auth.getUser(),
+      ]
+    );
 
     if (categoriesRes.data) setCategories(categoriesRes.data);
     if (storesRes.data) setFeaturedStores(storesRes.data);
+    if (locationsRes.data) setLocations(locationsRes.data);
+
+    if (userRes.data.user) {
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userRes.data.user.id)
+        .single();
+      if (profileData) setProfile(profileData);
+
+      const { data: pointsData } = await supabase
+        .from("loyalty_points")
+        .select("points")
+        .eq("user_id", userRes.data.user.id);
+      if (pointsData) {
+        setLoyaltyPoints(pointsData.reduce((sum, p) => sum + p.points, 0));
+      }
+    }
 
     await loadProducts();
     setLoading(false);
@@ -62,6 +107,10 @@ export default function BerandaPage() {
 
     if (activeCategory !== "all") {
       query = query.eq("category_id", activeCategory);
+    }
+
+    if (selectedLocation) {
+      query = query.eq("store_id", selectedLocation.id);
     }
 
     const { data } = await query;
@@ -92,12 +141,28 @@ export default function BerandaPage() {
       <div className="bg-primary px-4 pb-6 pt-12">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold text-white">Jajan Yuk</h1>
-            <button className="mt-0.5 flex items-center gap-1 text-xs text-white/80">
+            <h1 className="text-lg font-bold text-white">
+              Halo, {profile?.full_name?.split(" ")[0] || "Jajan Yuk"} 👋
+            </h1>
+            <button
+              onClick={() => setShowLocationModal(true)}
+              className="mt-0.5 flex items-center gap-1 text-xs text-white/80"
+            >
               <MapPin size={12} />
-              Pilih Lokasi
+              {selectedLocation ? selectedLocation.name : "Pilih Lokasi"}
+              <ChevronDown size={12} />
             </button>
           </div>
+          {/* Loyalty Points Badge */}
+          <Link
+            href="/account"
+            className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5"
+          >
+            <Gift size={14} className="text-yellow-300" />
+            <span className="text-xs font-semibold text-white">
+              {loyaltyPoints} Poin
+            </span>
+          </Link>
         </div>
 
         {/* Search */}
@@ -115,8 +180,23 @@ export default function BerandaPage() {
         </form>
       </div>
 
-      {/* Categories */}
+      {/* Promo Banner */}
       <div className="px-4 py-4">
+        <div className="rounded-xl bg-gradient-to-r from-primary to-orange-400 p-4">
+          <p className="text-xs font-semibold text-white/80">
+            PROMO MAHASISWA BARU
+          </p>
+          <p className="mt-1 text-lg font-bold text-white">
+            Diskon 20% Pesanan Pertama
+          </p>
+          <p className="mt-0.5 text-xs text-white/80">
+            Gunakan kode: MAHASISWABARU
+          </p>
+        </div>
+      </div>
+
+      {/* Categories */}
+      <div className="px-4 pb-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-secondary">Kategori</h2>
         </div>
@@ -175,7 +255,13 @@ export default function BerandaPage() {
                   {store.name}
                 </p>
                 {store.rating > 0 && (
-                  <p className="text-[10px] text-muted">⭐ {store.rating}</p>
+                  <p className="flex items-center gap-0.5 text-[10px] text-muted">
+                    <Star
+                      size={10}
+                      className="fill-yellow-400 text-yellow-400"
+                    />
+                    {store.rating.toFixed(1)}
+                  </p>
                 )}
               </Link>
             ))}
@@ -184,7 +270,7 @@ export default function BerandaPage() {
       )}
 
       {/* Products */}
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-24">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-secondary">
             {activeCategory === "all"
@@ -192,6 +278,12 @@ export default function BerandaPage() {
               : categories.find((c) => c.id === activeCategory)?.name ||
                 "Produk"}
           </h2>
+          <Link
+            href="/jelajah"
+            className="flex items-center text-xs font-medium text-primary"
+          >
+            Lihat Semua <ChevronRight size={14} />
+          </Link>
         </div>
 
         {products.length === 0 ? (
@@ -207,6 +299,84 @@ export default function BerandaPage() {
           </div>
         )}
       </div>
+
+      {/* Location Selection Modal */}
+      {showLocationModal && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50">
+          <div className="w-full max-w-[393px] rounded-t-2xl bg-white p-4">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-secondary">
+                Pilih Lokasi Kampus
+              </h2>
+              <button onClick={() => setShowLocationModal(false)}>
+                <X size={22} className="text-muted" />
+              </button>
+            </div>
+
+            {/* All locations */}
+            <button
+              onClick={() => {
+                setSelectedLocation(null);
+                setShowLocationModal(false);
+              }}
+              className={`mb-2 flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left ${
+                !selectedLocation
+                  ? "border-primary bg-primary-light"
+                  : "border-border"
+              }`}
+            >
+              <MapPin
+                size={18}
+                className={
+                  !selectedLocation ? "text-primary" : "text-muted"
+                }
+              />
+              <div>
+                <p className="text-sm font-medium text-secondary">
+                  Semua Lokasi
+                </p>
+                <p className="text-xs text-muted">
+                  Tampilkan dari semua kampus
+                </p>
+              </div>
+            </button>
+
+            <div className="max-h-64 overflow-y-auto">
+              {locations.map((loc) => (
+                <button
+                  key={loc.id}
+                  onClick={() => {
+                    setSelectedLocation(loc);
+                    setShowLocationModal(false);
+                  }}
+                  className={`mb-2 flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left ${
+                    selectedLocation?.id === loc.id
+                      ? "border-primary bg-primary-light"
+                      : "border-border"
+                  }`}
+                >
+                  <MapPin
+                    size={18}
+                    className={
+                      selectedLocation?.id === loc.id
+                        ? "text-primary"
+                        : "text-muted"
+                    }
+                  />
+                  <div>
+                    <p className="text-sm font-medium text-secondary">
+                      {loc.name}
+                    </p>
+                    {loc.address && (
+                      <p className="text-xs text-muted">{loc.address}</p>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

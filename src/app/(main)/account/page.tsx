@@ -41,6 +41,7 @@ export default function AccountPage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loyaltyPoints, setLoyaltyPoints] = useState(0);
 
   useEffect(() => {
     loadProfile();
@@ -56,13 +57,15 @@ export default function AccountPage() {
       return;
     }
 
-    const { data } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
+    const [profileRes, pointsRes] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).single(),
+      supabase.from("loyalty_points").select("points").eq("user_id", user.id),
+    ]);
 
-    if (data) setProfile(data);
+    if (profileRes.data) setProfile(profileRes.data);
+    if (pointsRes.data) {
+      setLoyaltyPoints(pointsRes.data.reduce((sum, p) => sum + p.points, 0));
+    }
     setLoading(false);
   }
 
@@ -109,8 +112,24 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {/* Menu */}
+      {/* Poin Jajan Card */}
       <div className="px-4 py-4">
+        <div className="mb-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-primary to-orange-400 p-4">
+          <div>
+            <p className="text-xs text-white/80">Poin Jajan Kamu</p>
+            <p className="text-2xl font-bold text-white">{loyaltyPoints}</p>
+            <p className="text-[10px] text-white/60">
+              Kumpulkan poin dari setiap transaksi
+            </p>
+          </div>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
+            <span className="text-2xl">🎁</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Menu */}
+      <div className="px-4 pb-4">
         <div className="overflow-hidden rounded-xl border border-border">
           {menuItems.map((item, i) => {
             const Icon = item.icon;
