@@ -169,8 +169,9 @@ export default function GuestBerandaPage() {
           </div>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {featuredStores.map((store) => (
-              <div
+              <Link
                 key={store.id}
+                href={`/guest/store/${store.id}`}
                 className="flex w-32 shrink-0 flex-col items-center gap-2 rounded-xl border border-border p-3"
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-light">
@@ -190,7 +191,7 @@ export default function GuestBerandaPage() {
                 {store.rating > 0 && (
                   <p className="text-[10px] text-muted">⭐ {store.rating}</p>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         </div>

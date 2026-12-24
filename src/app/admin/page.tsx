@@ -198,6 +198,7 @@ const navItems = [
   { href: "/admin/stores", label: "Toko", icon: Store },
   { href: "/admin/orders", label: "Pesanan", icon: ShoppingBag },
   { href: "/admin/locations", label: "Lokasi", icon: MapPin },
+  { href: "/admin/categories", label: "Kategori", icon: Tag },
 ];
 
-import { MapPin } from "lucide-react";
+import { MapPin, Tag } from "lucide-react";

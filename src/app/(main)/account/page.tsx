@@ -114,7 +114,10 @@ export default function AccountPage() {
 
       {/* Poin Jajan Card */}
       <div className="px-4 py-4">
-        <div className="mb-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-primary to-orange-400 p-4">
+        <Link
+          href="/account/points"
+          className="mb-4 flex items-center justify-between rounded-xl bg-gradient-to-r from-primary to-orange-400 p-4"
+        >
           <div>
             <p className="text-xs text-white/80">Poin Jajan Kamu</p>
             <p className="text-2xl font-bold text-white">{loyaltyPoints}</p>
@@ -125,7 +128,7 @@ export default function AccountPage() {
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
             <span className="text-2xl">🎁</span>
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* Menu */}
