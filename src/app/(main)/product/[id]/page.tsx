@@ -4,9 +4,10 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Minus, Plus, ShoppingCart, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { Product, Store } from "@/types/database";
+import type { Product, Store, Review } from "@/types/database";
 
 type ProductDetail = Product & { store: Store };
+type ReviewWithProfile = Review & { profiles: { full_name: string } | null };
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -15,6 +16,7 @@ export default function ProductDetailPage() {
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [reviews, setReviews] = useState<ReviewWithProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [notes, setNotes] = useState("");
@@ -30,7 +32,16 @@ export default function ProductDetailPage() {
       .eq("id", params.id)
       .single();
 
-    if (data) setProduct(data as unknown as ProductDetail);
+    if (data) {
+      setProduct(data as unknown as ProductDetail);
+      const { data: reviewsData } = await supabase
+        .from("reviews")
+        .select("*, profiles(full_name)")
+        .eq("product_id", params.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (reviewsData) setReviews(reviewsData as unknown as ReviewWithProfile[]);
+    }
     setLoading(false);
   }
 
@@ -139,6 +150,47 @@ export default function ProductDetailPage() {
             className="w-full rounded-xl border border-border px-4 py-3 text-sm placeholder:text-muted/60 focus:border-primary focus:outline-none"
           />
         </div>
+
+        {/* Reviews */}
+        {reviews.length > 0 && (
+          <div className="mb-4">
+            <h3 className="mb-3 text-sm font-semibold text-secondary">
+              Ulasan ({reviews.length})
+            </h3>
+            <div className="flex flex-col gap-3">
+              {reviews.map((review) => (
+                <div
+                  key={review.id}
+                  className="rounded-xl border border-border p-3"
+                >
+                  <div className="mb-1 flex items-center justify-between">
+                    <span className="text-sm font-medium text-secondary">
+                      {review.profiles?.full_name || "Anonim"}
+                    </span>
+                    <div className="flex items-center gap-0.5">
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <Star
+                          key={i}
+                          size={12}
+                          className={
+                            i < review.rating
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-gray-200"
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  {review.comment && (
+                    <p className="text-xs leading-relaxed text-muted">
+                      {review.comment}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Quantity */}
         <div className="mb-6 flex items-center justify-between">

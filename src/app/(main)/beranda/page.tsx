@@ -98,23 +98,37 @@ export default function BerandaPage() {
   }
 
   async function loadProducts() {
-    let query = supabase
-      .from("products")
-      .select("*, store:stores(name)")
-      .eq("is_available", true)
-      .order("created_at", { ascending: false })
-      .limit(20);
-
-    if (activeCategory !== "all") {
-      query = query.eq("category_id", activeCategory);
-    }
-
     if (selectedLocation) {
-      query = query.eq("store_id", selectedLocation.id);
+      const { data: locationStores } = await supabase
+        .from("stores")
+        .select("id")
+        .eq("location_id", selectedLocation.id);
+      const storeIds = (locationStores || []).map((s) => s.id);
+      if (storeIds.length === 0) {
+        setProducts([]);
+        return;
+      }
+      let query = supabase
+        .from("products")
+        .select("*, store:stores(name)")
+        .eq("is_available", true)
+        .in("store_id", storeIds)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (activeCategory !== "all") query = query.eq("category_id", activeCategory);
+      const { data } = await query;
+      if (data) setProducts(data as unknown as ProductWithStore[]);
+    } else {
+      let query = supabase
+        .from("products")
+        .select("*, store:stores(name)")
+        .eq("is_available", true)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (activeCategory !== "all") query = query.eq("category_id", activeCategory);
+      const { data } = await query;
+      if (data) setProducts(data as unknown as ProductWithStore[]);
     }
-
-    const { data } = await query;
-    if (data) setProducts(data as unknown as ProductWithStore[]);
   }
 
   function handleSearch(e: React.FormEvent) {
