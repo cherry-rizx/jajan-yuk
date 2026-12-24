@@ -203,7 +203,7 @@ export default function GuestStoreDetailPage({
           <ProductCard
             key={product.id}
             product={product}
-            hrefPrefix="/guest/product"
+            hrefPrefix="/guest"
           />
         ))}
       </div>
