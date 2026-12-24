@@ -50,7 +50,7 @@ export default function AdminSubscriptionsPage() {
       for (const sub of subsData) {
         if (sub.payment_proof) {
           const { data: urlData } = await supabase.storage
-            .from("documents")
+            .from("payment-proofs")
             .createSignedUrl(sub.payment_proof, 3600);
           if (urlData) urls[sub.id] = urlData.signedUrl;
         }

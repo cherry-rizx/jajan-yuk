@@ -70,10 +70,10 @@ export default function SellerSubscriptionPage() {
 
     // Upload proof
     const ext = proofFile.name.split(".").pop();
-    const path = `subscriptions/${user.id}/${Date.now()}.${ext}`;
+    const path = `${user.id}/sub-${Date.now()}.${ext}`;
 
     const { error: uploadErr } = await supabase.storage
-      .from("documents")
+      .from("payment-proofs")
       .upload(path, proofFile);
 
     if (uploadErr) {

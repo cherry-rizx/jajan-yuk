@@ -122,10 +122,10 @@ export default function CheckoutPage() {
       // 1. Upload payment proof
       const proof = paymentProofs[group.store.id];
       const ext = proof.file.name.split(".").pop();
-      const proofPath = `payment-proofs/${user.id}/${Date.now()}-${group.store.id}.${ext}`;
+      const proofPath = `${user.id}/${Date.now()}-${group.store.id}.${ext}`;
 
       const { error: uploadErr } = await supabase.storage
-        .from("documents")
+        .from("payment-proofs")
         .upload(proofPath, proof.file);
 
       if (uploadErr) {

@@ -75,17 +75,17 @@ export default function ProfilePage() {
     if (file.size > 2 * 1024 * 1024) return;
 
     const ext = file.name.split(".").pop();
-    const path = `avatars/${profile.id}.${ext}`;
+    const path = `${profile.id}.${ext}`;
 
     const { error: uploadErr } = await supabase.storage
-      .from("documents")
+      .from("avatars")
       .upload(path, file, { upsert: true });
 
     if (uploadErr) return;
 
     const {
       data: { publicUrl },
-    } = supabase.storage.from("documents").getPublicUrl(path);
+    } = supabase.storage.from("avatars").getPublicUrl(path);
 
     await supabase
       .from("profiles")

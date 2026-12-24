@@ -101,26 +101,26 @@ export default function SellerStorePage() {
     // Upload logo
     if (logoFile) {
       const ext = logoFile.name.split(".").pop();
-      const path = `stores/${user.id}/logo.${ext}`;
-      await supabase.storage.from("documents").upload(path, logoFile, {
+      const path = `${user.id}/logo.${ext}`;
+      await supabase.storage.from("stores").upload(path, logoFile, {
         upsert: true,
       });
       const {
         data: { publicUrl },
-      } = supabase.storage.from("documents").getPublicUrl(path);
+      } = supabase.storage.from("stores").getPublicUrl(path);
       logoUrl = publicUrl;
     }
 
     // Upload QRIS
     if (qrisFile) {
       const ext = qrisFile.name.split(".").pop();
-      const path = `stores/${user.id}/qris.${ext}`;
-      await supabase.storage.from("documents").upload(path, qrisFile, {
+      const path = `${user.id}/qris.${ext}`;
+      await supabase.storage.from("stores").upload(path, qrisFile, {
         upsert: true,
       });
       const {
         data: { publicUrl },
-      } = supabase.storage.from("documents").getPublicUrl(path);
+      } = supabase.storage.from("stores").getPublicUrl(path);
       qrisUrl = publicUrl;
     }
 

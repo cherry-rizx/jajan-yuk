@@ -48,7 +48,7 @@ export default function SellerOrderDetailPage() {
       // Get payment proof URL
       if (orderData.payment_proof) {
         const { data: urlData } = await supabase.storage
-          .from("documents")
+          .from("payment-proofs")
           .createSignedUrl(orderData.payment_proof, 3600);
         if (urlData) setProofUrl(urlData.signedUrl);
       }

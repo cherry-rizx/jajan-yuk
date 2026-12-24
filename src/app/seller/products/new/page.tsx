@@ -77,10 +77,10 @@ export default function NewProductPage() {
     // Upload image
     if (imageFile) {
       const ext = imageFile.name.split(".").pop();
-      const path = `products/${store.id}/${Date.now()}.${ext}`;
+      const path = `${store.id}/${Date.now()}.${ext}`;
 
       const { error: uploadErr } = await supabase.storage
-        .from("documents")
+        .from("products")
         .upload(path, imageFile);
 
       if (uploadErr) {
@@ -91,7 +91,7 @@ export default function NewProductPage() {
 
       const {
         data: { publicUrl },
-      } = supabase.storage.from("documents").getPublicUrl(path);
+      } = supabase.storage.from("products").getPublicUrl(path);
       imageUrl = publicUrl;
     }
 
