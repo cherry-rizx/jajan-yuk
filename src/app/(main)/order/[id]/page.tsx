@@ -39,6 +39,7 @@ export default function OrderDetailPage() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     loadOrder();
@@ -90,6 +91,17 @@ export default function OrderDetailPage() {
     }
 
     setLoading(false);
+  }
+
+  async function cancelOrder() {
+    if (!order) return;
+    setCancelling(true);
+    await supabase
+      .from("orders")
+      .update({ status: "cancelled" })
+      .eq("id", order.id);
+    setOrder((prev) => (prev ? { ...prev, status: "cancelled" } : prev));
+    setCancelling(false);
   }
 
   async function submitReview() {
@@ -254,6 +266,14 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
+        {/* Notes */}
+        {order.notes && (
+          <div className="mb-4 rounded-xl border border-border p-4">
+            <p className="mb-1 text-xs text-muted">Catatan</p>
+            <p className="text-sm text-secondary">{order.notes}</p>
+          </div>
+        )}
+
         {/* Payment Status */}
         <div className="mb-4 rounded-xl border border-border p-4">
           <p className="mb-1 text-xs text-muted">Status Pembayaran</p>
@@ -287,6 +307,18 @@ export default function OrderDetailPage() {
             })}
           </p>
         </div>
+
+        {/* Cancel button for pending orders */}
+        {order.status === "pending" && (
+          <button
+            onClick={cancelOrder}
+            disabled={cancelling}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-danger py-3 text-sm font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
+          >
+            <XCircle size={16} />
+            {cancelling ? "Membatalkan..." : "Batalkan Pesanan"}
+          </button>
+        )}
 
         {/* Review Section for completed orders */}
         {order.status === "completed" && (

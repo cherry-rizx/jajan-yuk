@@ -25,6 +25,42 @@ export default function SellerDashboard() {
     loadDashboard();
   }, []);
 
+  useEffect(() => {
+    if (!store) return;
+
+    const channel = supabase
+      .channel("seller-new-orders")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "orders",
+          filter: `store_id=eq.${store.id}`,
+        },
+        () => {
+          loadDashboard();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "orders",
+          filter: `store_id=eq.${store.id}`,
+        },
+        () => {
+          loadDashboard();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [store?.id]);
+
   async function loadDashboard() {
     const {
       data: { user },

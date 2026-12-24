@@ -30,6 +30,9 @@ export default function CheckoutPage() {
     Record<string, { file: File; preview: string }>
   >({});
 
+  // Notes per store
+  const [orderNotes, setOrderNotes] = useState<Record<string, string>>({});
+
   // Active store QRIS to show
   const [activeQris, setActiveQris] = useState<string | null>(null);
 
@@ -144,6 +147,7 @@ export default function CheckoutPage() {
           payment_proof: proofPath,
           payment_status: "pending",
           status: "pending",
+          notes: orderNotes[group.store.id]?.trim() || null,
         })
         .select("id")
         .single();
@@ -259,6 +263,25 @@ export default function CheckoutPage() {
                     Rp{group.subtotal.toLocaleString("id-ID")}
                   </span>
                 </div>
+              </div>
+
+              {/* Notes */}
+              <div className="border-t border-border px-4 py-3">
+                <label className="mb-1.5 block text-xs font-semibold text-secondary">
+                  Catatan (opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Tanpa sambal, extra pedas..."
+                  value={orderNotes[group.store.id] || ""}
+                  onChange={(e) =>
+                    setOrderNotes((prev) => ({
+                      ...prev,
+                      [group.store.id]: e.target.value,
+                    }))
+                  }
+                  className="w-full rounded-lg border border-border px-3 py-2 text-sm placeholder:text-muted/60 focus:border-primary focus:outline-none"
+                />
               </div>
 
               {/* QRIS Payment */}

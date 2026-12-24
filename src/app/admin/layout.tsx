@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   MapPin,
   Tag,
+  Bell,
   LogOut,
   Menu,
   X,
@@ -27,6 +28,7 @@ const navItems = [
   { href: "/admin/orders", label: "Pesanan", icon: ShoppingBag },
   { href: "/admin/locations", label: "Lokasi", icon: MapPin },
   { href: "/admin/categories", label: "Kategori", icon: Tag },
+  { href: "/admin/notifications", label: "Broadcast", icon: Bell },
 ];
 
 export default function AdminLayout({

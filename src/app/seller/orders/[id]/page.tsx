@@ -181,6 +181,16 @@ export default function SellerOrderDetailPage() {
           </div>
         </div>
 
+        {/* Notes */}
+        {order.notes && (
+          <div className="rounded-xl border border-border bg-white p-4">
+            <h2 className="mb-2 text-sm font-semibold text-secondary">
+              Catatan Pembeli
+            </h2>
+            <p className="text-sm text-secondary">{order.notes}</p>
+          </div>
+        )}
+
         {/* Payment Proof */}
         <div className="rounded-xl border border-border bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-secondary">
