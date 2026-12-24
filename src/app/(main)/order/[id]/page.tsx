@@ -1,0 +1,231 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Clock, CheckCircle, XCircle, Package } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import type { Order, OrderItem, Store } from "@/types/database";
+
+type OrderDetail = Order & {
+  store: Pick<Store, "name">;
+  order_items: OrderItem[];
+};
+
+const statusSteps = [
+  { key: "pending", label: "Menunggu Konfirmasi", icon: Clock },
+  { key: "confirmed", label: "Dikonfirmasi", icon: CheckCircle },
+  { key: "processing", label: "Diproses", icon: Package },
+  { key: "ready", label: "Siap Diambil", icon: CheckCircle },
+  { key: "completed", label: "Selesai", icon: CheckCircle },
+] as const;
+
+const statusIndex: Record<string, number> = {
+  pending: 0,
+  confirmed: 1,
+  processing: 2,
+  ready: 3,
+  completed: 4,
+};
+
+export default function OrderDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const supabase = createClient();
+
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadOrder();
+
+    const channel = supabase
+      .channel(`order-${params.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "orders",
+          filter: `id=eq.${params.id}`,
+        },
+        (payload) => {
+          setOrder((prev) =>
+            prev ? { ...prev, ...payload.new } : prev
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [params.id]);
+
+  async function loadOrder() {
+    const { data } = await supabase
+      .from("orders")
+      .select("*, store:stores(name), order_items(*)")
+      .eq("id", params.id)
+      .single();
+
+    if (data) setOrder(data as unknown as OrderDetail);
+    setLoading(false);
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-3">
+        <p className="text-sm text-muted">Pesanan tidak ditemukan</p>
+        <button
+          onClick={() => router.back()}
+          className="text-sm font-medium text-primary"
+        >
+          Kembali
+        </button>
+      </div>
+    );
+  }
+
+  const currentStep = statusIndex[order.status] ?? 0;
+  const isCancelled = order.status === "cancelled";
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* Header */}
+      <div className="flex items-center gap-3 border-b border-border px-4 pb-4 pt-12">
+        <button onClick={() => router.back()}>
+          <ArrowLeft size={22} className="text-secondary" />
+        </button>
+        <div>
+          <h1 className="text-lg font-bold text-secondary">Detail Pesanan</h1>
+          <p className="text-xs text-muted">{order.order_number}</p>
+        </div>
+      </div>
+
+      <div className="flex-1 px-4 py-4">
+        {/* Status Tracker */}
+        {isCancelled ? (
+          <div className="mb-6 flex items-center gap-3 rounded-xl bg-red-50 p-4">
+            <XCircle size={24} className="text-danger" />
+            <div>
+              <p className="text-sm font-semibold text-danger">
+                Pesanan Dibatalkan
+              </p>
+              <p className="text-xs text-muted">
+                Pesanan ini telah dibatalkan
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-6 rounded-xl border border-border p-4">
+            <h2 className="mb-4 text-sm font-semibold text-secondary">
+              Status Pesanan
+            </h2>
+            <div className="flex flex-col gap-1">
+              {statusSteps.map((step, i) => {
+                const Icon = step.icon;
+                const isDone = i <= currentStep;
+                const isCurrent = i === currentStep;
+
+                return (
+                  <div key={step.key} className="flex gap-3">
+                    <div className="flex flex-col items-center">
+                      <div
+                        className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                          isDone
+                            ? "bg-primary text-white"
+                            : "bg-gray-100 text-muted"
+                        }`}
+                      >
+                        <Icon size={14} />
+                      </div>
+                      {i < statusSteps.length - 1 && (
+                        <div
+                          className={`h-8 w-0.5 ${
+                            i < currentStep ? "bg-primary" : "bg-gray-200"
+                          }`}
+                        />
+                      )}
+                    </div>
+                    <div className="pb-4">
+                      <p
+                        className={`text-sm font-medium ${
+                          isCurrent ? "text-primary" : isDone ? "text-secondary" : "text-muted"
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Store */}
+        <div className="mb-4 rounded-xl border border-border p-4">
+          <p className="mb-1 text-xs text-muted">Toko</p>
+          <p className="text-sm font-semibold text-secondary">
+            {order.store.name}
+          </p>
+        </div>
+
+        {/* Items */}
+        <div className="mb-4 rounded-xl border border-border p-4">
+          <p className="mb-3 text-xs font-semibold text-muted">Item Pesanan</p>
+          {order.order_items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center justify-between border-b border-border py-2 last:border-0"
+            >
+              <div>
+                <p className="text-sm text-secondary">{item.product_name}</p>
+                <p className="text-xs text-muted">
+                  {item.quantity}x Rp{item.product_price.toLocaleString("id-ID")}
+                </p>
+              </div>
+              <p className="text-sm font-medium text-secondary">
+                Rp{item.subtotal.toLocaleString("id-ID")}
+              </p>
+            </div>
+          ))}
+          <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+            <span className="text-sm font-medium text-muted">Total</span>
+            <span className="text-base font-bold text-primary">
+              Rp{order.total_amount.toLocaleString("id-ID")}
+            </span>
+          </div>
+        </div>
+
+        {/* Payment Status */}
+        <div className="rounded-xl border border-border p-4">
+          <p className="mb-1 text-xs text-muted">Status Pembayaran</p>
+          <span
+            className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${
+              order.payment_status === "confirmed"
+                ? "bg-green-100 text-green-700"
+                : order.payment_status === "failed"
+                  ? "bg-red-100 text-danger"
+                  : "bg-yellow-100 text-yellow-700"
+            }`}
+          >
+            {order.payment_status === "confirmed"
+              ? "Dikonfirmasi"
+              : order.payment_status === "failed"
+                ? "Gagal"
+                : "Menunggu Konfirmasi"}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
